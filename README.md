@@ -59,14 +59,31 @@ KAFKA_SASL_USERNAME=kafka
 KAFKA_SASL_PASSWORD=${{ kafka.KAFKA_PASSWORD }}
 ```
 
-For external access (requires TCP proxy enabled on Kafka service):
+For external access with TLS encryption (requires TCP proxy enabled + PKCS12 keystore):
 
 ```bash
 KAFKA_BOOTSTRAP_SERVERS=${{ kafka.KAFKA_URL }}
-KAFKA_SECURITY_PROTOCOL=SASL_PLAINTEXT
+KAFKA_SECURITY_PROTOCOL=SASL_SSL
 KAFKA_SASL_MECHANISM=PLAIN
 KAFKA_SASL_USERNAME=kafka
 KAFKA_SASL_PASSWORD=${{ kafka.KAFKA_PASSWORD }}
+```
+
+**Enabling TLS for External Clients:**
+
+Set these variables in your Kafka service to enable SSL/TLS:
+
+- `KAFKA_P12_B64`: Base64-encoded PKCS12 keystore (e.g., `cat server.p12 | base64`)
+- `KAFKA_SSL_KEYSTORE_PASSWORD`: Password used to create the PKCS12 keystore
+
+The entrypoint automatically upgrades the `EXTERNAL` listener from `SASL_PLAINTEXT` to `SASL_SSL` when `KAFKA_P12_B64` is present. Your certificate's SAN must match the `RAILWAY_TCP_PROXY_DOMAIN` for clients to trust it.
+
+To generate a self-signed PKCS12 keystore:
+
+```bash
+openssl req -new -x509 -days 365 -nodes -keyout server.key -out server.crt -subj "/CN=your-domain.railway.app"
+openssl pkcs12 -export -in server.crt -inkey server.key -out server.p12 -name kafka -passout pass:yourpassword
+cat server.p12 | base64
 ```
 
 ### KafkaJS Example (Node.js/TypeScript)
@@ -82,7 +99,7 @@ const kafka = new Kafka({
     username: process.env.KAFKA_SASL_USERNAME!,
     password: process.env.KAFKA_SASL_PASSWORD!,
   },
-  ssl: false,
+  ssl: process.env.KAFKA_SECURITY_PROTOCOL === 'SASL_SSL',
 });
 
 const producer = kafka.producer();
