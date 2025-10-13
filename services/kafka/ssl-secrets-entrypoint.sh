@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Fix Railway volume permissions (must run as root before Confluent entrypoint)
+if [[ "$(id -u)" -eq 0 ]]; then
+  if [[ -n "${KAFKA_LOG_DIRS:-}" ]]; then
+    for dir in ${KAFKA_LOG_DIRS//,/ }; do
+      mkdir -p "$dir"
+      chown -R appuser:appuser "$dir"
+    done
+  fi
+fi
+
 SECRETS_DIR="/etc/kafka/secrets"
 
 # Decode PKCS12 keystore from env (Base64-encoded)
