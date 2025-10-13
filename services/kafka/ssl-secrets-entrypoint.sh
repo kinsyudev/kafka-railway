@@ -2,7 +2,6 @@
 set -euo pipefail
 
 SECRETS_DIR="/etc/kafka/secrets"
-mkdir -p "$SECRETS_DIR"
 
 # Decode PKCS12 keystore from env (Base64-encoded)
 if [[ -n "${KAFKA_P12_B64:-}" ]]; then
@@ -43,5 +42,5 @@ else
   fi
 fi
 
-# Hand off to the standard Confluent entrypoint
-exec /etc/confluent/docker/run
+# Chain to the original Confluent entrypoint (which handles volume permissions)
+exec /etc/confluent/docker/run "$@"
