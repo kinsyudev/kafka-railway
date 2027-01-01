@@ -66,6 +66,12 @@ SPRING_SECURITY_USER_PASSWORD=<a long random password>
 
 Setting the variables does not replace the Kafka UI image. To leave the unmaintained `provectuslabs/kafka-ui` image, the service must also be rebuilt from the current version of this repository.
 
+Earlier versions also couldn't run consumer groups or transactions. Rebuilding the Kafka service from the current version of this repository fixes consumer groups. For transactions, also set this variable on the Kafka service and redeploy it:
+
+```bash
+KAFKA_LISTENER_NAME_INTERNAL_PLAIN_SASL_JAAS_CONFIG=org.apache.kafka.common.security.plain.PlainLoginModule required username='kafka' password='${{KAFKA_PASSWORD}}' user_kafka='${{KAFKA_PASSWORD}}';
+```
+
 ## Connecting to Kafka
 
 ### Environment Variables
