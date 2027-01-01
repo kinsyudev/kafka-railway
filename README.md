@@ -51,7 +51,9 @@ Open the Kafka UI service's public URL and sign in as `admin`. The password is i
 
 ### Updating an existing deployment
 
-Earlier versions of this template deployed Kafka UI without a login, and its connection settings did not match the broker. Set these variables on your Kafka UI service, then redeploy it:
+Earlier versions of this template deployed Kafka UI without a login, and its connection settings did not match the broker. To update your Kafka UI service, first go to **Settings > Healthcheck Path** and change it from `/` to `/actuator/health`. With a login, `/` redirects to the sign-in page, which Railway counts as a failed health check.
+
+Then set these variables on the same service and redeploy it:
 
 ```bash
 KAFKA_CLUSTERS_0_PROPERTIES_SECURITY_PROTOCOL=SASL_PLAINTEXT
