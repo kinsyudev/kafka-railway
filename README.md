@@ -19,19 +19,19 @@ This template deploys a single Kafka broker using Confluent's cp-kafka (KRaft, n
 - Railway project with Private Networking enabled
 - Client services deployed in the same Railway project/network
 - Optional Railway Volume for Kafka data persistence
-- Recommended resources: ≥1 GB RAM for Kafka, ≥256 MB for Kafka UI
+- Recommended resources: ≥1 GB RAM for Kafka, ≥512 MB for Kafka UI
 
 ### Deployment Dependencies
 
 - Confluent Kafka image: https://hub.docker.com/r/confluentinc/cp-kafka
-- Kafka UI docs: https://docs.kafka-ui.provectus.io/
+- Kafka UI docs: https://ui.docs.kafbat.io/
 - Railway Private Networking: https://docs.railway.app/guides/private-networking
 - Railway Volumes: https://docs.railway.app/guides/volumes
 
 ### Implementation Details
 
 - Broker address: use the internal hostname/port shown in Railway service details.
-- Kafka UI is preconfigured to connect over Private Networking.
+- Kafka UI is preconfigured to connect over Private Networking, and its public URL requires a login.
 - Single-broker KRaft is not HA; add brokers/partitions for resilience if needed.
 
 ## Why Deploy Kafka + Kafka UI on Railway?
@@ -43,7 +43,26 @@ By deploying Kafka + Kafka UI on Railway, you are one step closer to supporting 
 ## Services
 
 - **Kafka** (single-broker, KRaft mode) via `confluentinc/cp-kafka:7.6.1`
-- **Kafka UI** via `provectuslabs/kafka-ui:latest`
+- **Kafka UI** via `ghcr.io/kafbat/kafka-ui:v1.5.1`
+
+## Signing in to Kafka UI
+
+Open the Kafka UI service's public URL and sign in as `admin`. The password is in the service's `SPRING_SECURITY_USER_PASSWORD` variable, which Railway generates when you deploy the template.
+
+### Updating an existing deployment
+
+Earlier versions of this template deployed Kafka UI without a login, and its connection settings did not match the broker. Set these variables on your Kafka UI service, then redeploy it:
+
+```bash
+KAFKA_CLUSTERS_0_PROPERTIES_SECURITY_PROTOCOL=SASL_PLAINTEXT
+KAFKA_CLUSTERS_0_PROPERTIES_SASL_MECHANISM=PLAIN
+KAFKA_CLUSTERS_0_PROPERTIES_SASL_JAAS_CONFIG=org.apache.kafka.common.security.plain.PlainLoginModule required username='kafka' password='${{kafka.KAFKA_PASSWORD}}';
+AUTH_TYPE=LOGIN_FORM
+SPRING_SECURITY_USER_NAME=admin
+SPRING_SECURITY_USER_PASSWORD=<a long random password>
+```
+
+Setting the variables does not replace the Kafka UI image. To leave the unmaintained `provectuslabs/kafka-ui` image, the service must also be rebuilt from the current version of this repository.
 
 ## Connecting to Kafka
 
